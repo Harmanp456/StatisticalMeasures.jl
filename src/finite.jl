@@ -578,15 +578,22 @@ const hubert_index = HubertIndex()
 # ---------------------------------------------------
 # MirkinIndex
 
-struct _MirkinIndex end
-
-function (::_MirkinIndex)(yhat, y)
-    _, same_yhat, same_y, same_both = _pair_counts(yhat, y)
-
-    return 2 * (same_yhat + same_y - 2 * same_both)
+struct _MirkinIndex
+    normalize::Bool
 end
 
-MirkinIndex() = API.fussy_measure(API.robust_measure(_MirkinIndex()))
+function (measure::_MirkinIndex)(yhat, y)
+    total_pairs, same_yhat, same_y, same_both = _pair_counts(yhat, y)
+    disagreements = same_yhat + same_y - 2 * same_both
+    if measure.normalize
+        return disagreements / total_pairs
+    end
+
+    return 2 * disagreements
+end
+
+MirkinIndex(; normalize=false) =
+    API.fussy_measure(API.robust_measure(_MirkinIndex(normalize)))
 
 const MirkinIndexType =
     API.FussyMeasure{<:API.RobustMeasure{<:_MirkinIndex}}
@@ -612,7 +619,7 @@ end
 register(MirkinIndex, "mirkin_index")
 
 const MirkinIndexDoc = docstring(
-    "MirkinIndex()",
+    "MirkinIndex(; normalize=false)",
     scitype=DOC_FINITE,
     body=
 """
@@ -620,6 +627,19 @@ Compute the Mirkin index, which is twice the number of pairs of observations
 that are assigned to the same cluster in one clustering and different clusters
 in the other. The result is zero for identical clusterings and is invariant to
 cluster relabeling.
+
+Setting `normalize=true` returns the proportion of disagreeing pairs,
+equivalent to `1 - RandIndex()`.
+
+Parameters:
+- `normalize=false`: Returns the original, unnormalized Mirkin index.
+- `normalize=true`: Returns the proportion of disagreeing pairs,
+  equivalent to `1 - RandIndex()`.
+
+Reference:
+M. Meilă (2007). Comparing clusterings—an information based distance.
+Journal of Multivariate Analysis, 98(5), 873-895.
+https://doi.org/10.1016/j.jmva.2006.11.013
 """,
 )
 

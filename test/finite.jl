@@ -174,6 +174,10 @@ end
     @test mirkin_index(y, y) == 0.0
     @test mirkin_index(relabeled_y, y) == 0.0
     @test mirkin_index(ŷ, y) == 26.0
+    @test MirkinIndex()(ŷ, y) == 26.0
+    @test MirkinIndex(normalize=true)(ŷ, y) ≈ 13 / 45
+    @test MirkinIndex(normalize=true)(ŷ, y) ≈
+        1 - rand_index(ŷ, y)
     @test mirkin_index(ŷ, y) == MirkinIndex()(ŷ, y)
     @test mirkin_index(ŷ, y) == mirkin_index(y, ŷ)
 
